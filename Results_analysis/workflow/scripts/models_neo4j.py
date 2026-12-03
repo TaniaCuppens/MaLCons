@@ -5,9 +5,15 @@ from pandas.io.parsers import read_csv
 pd.options.mode.chained_assignment = None  # default='warn'
 import numpy as np
 from scipy.stats import iqr
-from scipy import mean
-from scipy import std
 import os
+
+# Formerly scipy.mean/scipy.std (numpy aliases, removed from scipy). Plain functions, not numpy.mean/numpy.std:
+# pandas < 3 replaces numpy.std given to agg() by its own std with ddof=1.
+def mean(values):
+    return values.mean()
+
+def std(values):
+    return values.std(ddof=0)
 
 def BDML_runname_models(BDML_results,runname):
     BDML_results['ID'] = runname +'_'+ BDML_results['ID']
@@ -28,7 +34,7 @@ def import_BDML_results(BDML_results_path,runname):
 
     BDML_results_full = pd.concat(listresults, axis=0, ignore_index=True)
     ## Standardize options field
-    BDML_results_full[['Options']] = BDML_results_full[['Options']].apply(lambda x: update_options_field(x) if(np.all(pd.notnull(x[0]))) else x, axis = 1)
+    BDML_results_full[['Options']] = BDML_results_full[['Options']].apply(lambda x: update_options_field(x) if(np.all(pd.notnull(x.iloc[0]))) else x, axis = 1)
 
     ## format test BDML results TO REMOVE ##
     BDML_results_full = BDML_runname_models(BDML_results_full,runname)
@@ -36,7 +42,7 @@ def import_BDML_results(BDML_results_path,runname):
     return BDML_results_full
 
 def create_features_DF(BDML_info_gain,results):
-    alllabels = pd.unique(BDML_info_gain['class'].tolist())
+    alllabels = pd.unique(BDML_info_gain['class'])
 
     BDML_info_gain = list(BDML_info_gain)
     BDML_info_gain = pd.DataFrame(BDML_info_gain, columns=['Unique_Feature_Name'])

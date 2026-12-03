@@ -108,11 +108,16 @@ The ```Results_[ProjectName]``` directory contains all wrappers results and aggr
 ```
 - Python 3.8.13 (also tested with v 3.8.10):
    - pandas
+   - numpy
+   - scipy
    - sklearn
+   - python-weka-wrapper3 (information gain in Results analysis)
    - csv
    - os
    - shutil
    - Path
    - stat
+- Java 8 (BioDiscML, python-weka-wrapper3)
+- R: tidyverse, data.table, UpSetR, ggh4x, ggplotify, cowplot
 - snakemake 7.12.0 (also tested with v 5.31.1)
 ```

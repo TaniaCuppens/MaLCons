@@ -263,7 +263,8 @@ def get_info_gain(fulldata, inputpath, run):
     featnames['origin_index'] = featnames['origin_index'].apply(str)
 
     fulldata = fulldata.drop(columns=['Instance'])
-    fulldata = fulldata.apply(pd.to_numeric, errors='ignore')
+    features = fulldata.columns.drop('class')
+    fulldata[features] = fulldata[features].apply(pd.to_numeric)
 
     data = fulldata.to_numpy()
 

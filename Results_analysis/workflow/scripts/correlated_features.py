@@ -6,8 +6,8 @@ def create_corr_feat(NEO4Jcorr,NEO4Jfeat,inputpath , run,outputname,suffix):
     corr = pd.read_csv(NEO4Jcorr,header=0)
     shortfeat = pd.read_csv(NEO4Jfeat,header=0)
 
-    toremove = pd.unique(shortfeat['Unique_Feature_Name'].tolist()).tolist()
-    toadd = pd.unique(corr['target_feature'].tolist()).tolist() + pd.unique(corr['correlated_feature'].tolist()).tolist()
+    toremove = pd.unique(shortfeat['Unique_Feature_Name']).tolist()
+    toadd = pd.unique(corr['target_feature']).tolist() + pd.unique(corr['correlated_feature']).tolist()
     toadd = list(set(toadd) - set(toremove))
     toadd = pd.DataFrame(toadd,columns=['Unique_Feature_Name'])
 
