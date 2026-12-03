@@ -33,7 +33,7 @@ def ncr(n: int, r: int) -> int:
     denom = reduce(op.mul, range(1, r+1), 1)
     return numer // denom
 
-def processor_fun_pearson(*,outputfile : str, i_start: int, i_end: int, datam, datass) -> None:
+def processor_fun_pearson(*, i_start: int, i_end: int, datam, datass) -> np.ndarray:
     """
     Calculate correlation of rows in the range of i_start and i_end
     and the rows below these indices.
@@ -41,8 +41,9 @@ Args:
         i_start (int): Index of the start row
         i_end (int): Index of the end row
     Returns:
-        None
+        np.ndarray: rows (index_feat_1, index_feat_2, coeff) with |coeff| > 0.985
     """    
+    kept = [np.zeros((0, 3))]
     for i in range(i_start, i_end):
         temp = np.dot(datam[i:], datam[i].T)
         rs = temp / (datass[i:] * datass[i])
@@ -55,17 +56,11 @@ Args:
 
         # delete row where absolute value of pearson corr coeff is less than threshold (0.985)
         mask = (abs(res[:, 2]) > 0.985)
-        res = res[mask]
-
-        # append results to the final csv file
-        with open(outputfile, "ab") as f:
-            np.savetxt(f, res,
-                   delimiter=',',
-                   newline='\n', 
-                   fmt=['%d','%d','%0.13f'])
+        kept.append(res[mask])
+    return np.vstack(kept)
 
 
-def processor_fun_spearman(*,outputfile : str, i_start: int, i_end: int, denum, ranks) -> None:
+def processor_fun_spearman(*, i_start: int, i_end: int, denum, ranks) -> np.ndarray:
     """
     Calculate correlation of rows in the range of i_start and i_end
     and the rows below these indices.
@@ -73,8 +68,9 @@ Args:
         i_start (int): Index of the start row
         i_end (int): Index of the end row
     Returns:
-        None
+        np.ndarray: rows (index_feat_1, index_feat_2, coeff) with |coeff| > 0.985
     """    
+    kept = [np.zeros((0, 3))]
     for i in range(i_start, i_end):
         d = np.subtract(ranks[i:], ranks[i].T)
         dsquare = d**2
@@ -89,14 +85,8 @@ Args:
 
         # delete row where absolute value of pearson corr coeff is less than threshold (0.985)
         mask = (abs(res[:, 2]) > 0.985)
-        res = res[mask]
-
-        # append results to the final csv file
-        with open(outputfile, "ab") as f:
-            np.savetxt(f, res,
-                   delimiter=',',
-                   newline='\n', 
-                   fmt=['%d','%d','%0.13f'])
+        kept.append(res[mask])
+    return np.vstack(kept)
 
 def listener(q,file):
     '''listens for messages on the q, writes to file. '''
@@ -177,10 +167,12 @@ def get_pearson_corr_matrices(fulldata,inputpath,run):
         end = s_indices[i+1] if i < len(s_indices)-1 else n-1
         workers.append(pool.apply_async(
             processor_fun_pearson, 
-            kwds={'i_start': start, 'i_end': end,'outputfile' : concatfilepearson,'datam' : datam,'datass' : datass}))
+            kwds={'i_start': start, 'i_end': end,'datam' : datam,'datass' : datass}))
 
-    for r in workers:
-        r.wait()
+    # only the parent writes: concurrent appends to one file can interleave lines
+    with open(concatfilepearson, "ab") as f:
+        for r in workers:
+            np.savetxt(f, r.get(), delimiter=',', newline='\n', fmt=['%d','%d','%0.13f'])
 
     # Close the pool and wait till all workers are done
     q.put('kill')
@@ -246,10 +238,12 @@ def get_spearman_rank_corr_matrices(fulldata,inputpath,run):
         end = s_indices[i+1] if i < len(s_indices)-1 else n-1
         workers.append(pool.apply_async(
             processor_fun_spearman, 
-            kwds={'i_start': start, 'i_end': end,'outputfile' : concatfilespearman,'denum':denum,'ranks':ranks}))
+            kwds={'i_start': start, 'i_end': end,'denum':denum,'ranks':ranks}))
 
-    for r in workers:
-        r.wait()
+    # only the parent writes: concurrent appends to one file can interleave lines
+    with open(concatfilespearman, "ab") as f:
+        for r in workers:
+            np.savetxt(f, r.get(), delimiter=',', newline='\n', fmt=['%d','%d','%0.13f'])
 
     # Close the pool and wait till all workers are done
     q.put('kill')
