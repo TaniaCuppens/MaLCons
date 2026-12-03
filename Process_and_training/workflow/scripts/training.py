@@ -72,7 +72,7 @@ def create_tree_file(samplings,scriptpath,classifiers,outputdir, name,cpus,maxfe
 
             ### Launch training job for the associated run in loop
             print('.'+runpath+'job_runner_'+name+'_'+samp+'_'+classifname+'.sh')
-            subprocess.call(['sbatch', runpath+'job_runner_'+name+'_'+samp+'_'+classifname+'.sh'])
+            subprocess.run(['sbatch', runpath+'job_runner_'+name+'_'+samp+'_'+classifname+'.sh'], check=True)
     return
 
 def main():
